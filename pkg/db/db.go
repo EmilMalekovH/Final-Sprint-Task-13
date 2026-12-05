@@ -21,6 +21,8 @@ CREATE INDEX scheduler_date ON scheduler (date);
 
 var db *sql.DB
 
+// Init открывает базу данных и при необходимости создаёт
+// таблицу scheduler и индекс по дате.
 func Init(dbFile string) error {
 	_, err := os.Stat(dbFile)
 
@@ -48,6 +50,7 @@ func Init(dbFile string) error {
 	return nil
 }
 
+// Close закрывает соединение с базой данных.
 func Close() error {
 	if db == nil {
 		return nil
