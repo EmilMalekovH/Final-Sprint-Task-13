@@ -1,7 +1,30 @@
 package api
 
-import "net/http"
+import (
+	"encoding/json"
+	"net/http"
+)
 
+// Init регистрирует обработчики API.
 func Init() {
 	http.HandleFunc("/api/nextdate", nextDateHandler)
+	http.HandleFunc("/api/task", taskHandler)
+}
+
+// taskHandler выбирает обработчик в зависимости от HTTP-метода.
+func taskHandler(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodPost:
+		addTaskHandler(w, r)
+	default:
+		writeJSON(w, map[string]string{
+			"error": "метод не поддерживается",
+		})
+	}
+}
+
+// writeJSON сериализует данные в JSON и отправляет их клиенту.
+func writeJSON(w http.ResponseWriter, data any) {
+	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
+	_ = json.NewEncoder(w).Encode(data)
 }
