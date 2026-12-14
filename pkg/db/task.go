@@ -1,5 +1,10 @@
 package db
 
+import (
+	"strings"
+	"time"
+)
+
 // Task описывает задачу, хранящуюся в таблице scheduler.
 type Task struct {
 	ID      string `json:"id"`
@@ -29,4 +34,83 @@ func AddTask(task *Task) (int64, error) {
 	}
 
 	return res.LastInsertId()
+}
+
+// Tasks возвращает ближайшие задачи, отсортированные по дате.
+func Tasks(limit int) ([]*Task, error) {
+	query := `
+		SELECT id, date, title, comment, repeat
+		FROM scheduler
+		ORDER BY date, id
+		LIMIT ?
+	`
+
+	return selectTasks(query, limit)
+}
+
+// SearchTasks возвращает задачи, подходящие под поисковый запрос.
+// Если запрос является датой формата 02.01.2006, поиск выполняется по дате.
+func SearchTasks(limit int, search string) ([]*Task, error) {
+	search = strings.TrimSpace(search)
+
+	if search == "" {
+		return Tasks(limit)
+	}
+
+	if date, err := time.Parse("02.01.2006", search); err == nil {
+		query := `
+			SELECT id, date, title, comment, repeat
+			FROM scheduler
+			WHERE date = ?
+			ORDER BY date, id
+			LIMIT ?
+		`
+
+		return selectTasks(query, date.Format("20060102"), limit)
+	}
+
+	query := `
+		SELECT id, date, title, comment, repeat
+		FROM scheduler
+		WHERE title LIKE ? OR comment LIKE ?
+		ORDER BY date, id
+		LIMIT ?
+	`
+
+	pattern := "%" + search + "%"
+	return selectTasks(query, pattern, pattern, limit)
+}
+
+// selectTasks выполняет SELECT-запрос и преобразует результат в список задач.
+func selectTasks(query string, args ...any) ([]*Task, error) {
+	rows, err := db.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	tasks := make([]*Task, 0)
+
+	for rows.Next() {
+		task := new(Task)
+
+		err = rows.Scan(
+			&task.ID,
+			&task.Date,
+			&task.Title,
+			&task.Comment,
+			&task.Repeat,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		tasks = append(tasks, task)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return tasks, nil
 }
