@@ -1,6 +1,7 @@
 package db
 
 import (
+	"fmt"
 	"strings"
 	"time"
 )
@@ -34,6 +35,62 @@ func AddTask(task *Task) (int64, error) {
 	}
 
 	return res.LastInsertId()
+}
+
+// GetTask возвращает задачу по её идентификатору.
+func GetTask(id string) (*Task, error) {
+	task := new(Task)
+
+	query := `
+		SELECT id, date, title, comment, repeat
+		FROM scheduler
+		WHERE id = ?
+	`
+
+	err := db.QueryRow(query, id).Scan(
+		&task.ID,
+		&task.Date,
+		&task.Title,
+		&task.Comment,
+		&task.Repeat,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return task, nil
+}
+
+// UpdateTask обновляет существующую задачу.
+func UpdateTask(task *Task) error {
+	query := `
+		UPDATE scheduler
+		SET date = ?, title = ?, comment = ?, repeat = ?
+		WHERE id = ?
+	`
+
+	res, err := db.Exec(
+		query,
+		task.Date,
+		task.Title,
+		task.Comment,
+		task.Repeat,
+		task.ID,
+	)
+	if err != nil {
+		return err
+	}
+
+	count, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if count == 0 {
+		return fmt.Errorf("задача с id %s не найдена", task.ID)
+	}
+
+	return nil
 }
 
 // Tasks возвращает ближайшие задачи, отсортированные по дате.
