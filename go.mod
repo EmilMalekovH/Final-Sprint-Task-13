@@ -3,6 +3,7 @@ module github.com/EmilMalekovH/Final-Sprint-Task-13
 go 1.26.4
 
 require (
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/stretchr/testify v1.12.1
 	modernc.org/sqlite v1.64.0
