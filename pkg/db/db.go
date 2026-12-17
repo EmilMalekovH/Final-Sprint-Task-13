@@ -31,6 +31,8 @@ func Init(dbFile string) error {
 	}
 
 	if _, err = db.Exec(schema); err != nil {
+		_ = db.Close()
+		db = nil
 		return err
 	}
 

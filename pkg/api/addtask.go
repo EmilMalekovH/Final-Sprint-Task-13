@@ -10,26 +10,26 @@ import (
 	"github.com/EmilMalekovH/Final-Sprint-Task-13/pkg/db"
 )
 
-// addTaskHandler обрабатывает POST-запрос на создание новой задачи.
+// addTaskHandler добавляет новую задачу.
 func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 	var task db.Task
 
 	if err := json.NewDecoder(r.Body).Decode(&task); err != nil {
-		writeJSON(w, map[string]string{
+		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error": err.Error(),
 		})
 		return
 	}
 
 	if task.Title == "" {
-		writeJSON(w, map[string]string{
+		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "не указан заголовок задачи",
 		})
 		return
 	}
 
 	if err := checkDate(&task); err != nil {
-		writeJSON(w, map[string]string{
+		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error": err.Error(),
 		})
 		return
@@ -37,29 +37,28 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	id, err := db.AddTask(&task)
 	if err != nil {
-		writeJSON(w, map[string]string{
+		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"error": err.Error(),
 		})
 		return
 	}
 
-	writeJSON(w, map[string]string{
+	writeJSON(w, http.StatusOK, map[string]string{
 		"id": strconv.FormatInt(id, 10),
 	})
 }
 
-// checkDate проверяет дату и правило повторения задачи,
-// а при необходимости корректирует прошедшую дату.
+// checkDate проверяет дату задачи и при необходимости переносит её вперёд.
 func checkDate(task *db.Task) error {
 	now := time.Now()
 
 	if task.Date == "" {
-		task.Date = now.Format(DateFormat)
+		task.Date = now.Format(db.DateFormat)
 	}
 
-	date, err := time.Parse(DateFormat, task.Date)
+	date, err := time.Parse(db.DateFormat, task.Date)
 	if err != nil {
-		return fmt.Errorf("некорректная дата: %w", err)
+		return fmt.Errorf("неверный формат даты: %w", err)
 	}
 
 	next := ""
@@ -73,7 +72,7 @@ func checkDate(task *db.Task) error {
 
 	if afterNow(now, date) {
 		if task.Repeat == "" {
-			task.Date = now.Format(DateFormat)
+			task.Date = now.Format(db.DateFormat)
 		} else {
 			task.Date = next
 		}

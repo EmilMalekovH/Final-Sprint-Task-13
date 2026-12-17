@@ -8,16 +8,14 @@ import (
 
 const tasksLimit = 50
 
-// TasksResp описывает ответ со списком задач.
 type TasksResp struct {
 	Tasks []*db.Task `json:"tasks"`
 }
 
-// tasksHandler возвращает список ближайших задач.
-// При наличии параметра search выполняется поиск по тексту или дате.
+// tasksHandler возвращает список задач.
 func tasksHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		writeJSON(w, map[string]string{
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
 			"error": "метод не поддерживается",
 		})
 		return
@@ -27,13 +25,13 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 
 	tasks, err := db.SearchTasks(tasksLimit, search)
 	if err != nil {
-		writeJSON(w, map[string]string{
+		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"error": err.Error(),
 		})
 		return
 	}
 
-	writeJSON(w, TasksResp{
+	writeJSON(w, http.StatusOK, TasksResp{
 		Tasks: tasks,
 	})
 }

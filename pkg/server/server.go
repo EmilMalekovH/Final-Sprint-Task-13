@@ -13,8 +13,8 @@ const (
 	webDir      = "./web"
 )
 
-// GetPort возвращает порт из переменной окружения TODO_PORT.
-// Если переменная не задана, используется порт по умолчанию.
+// GetPort возвращает порт сервера из переменной окружения
+// или порт по умолчанию.
 func GetPort() string {
 	port := os.Getenv("TODO_PORT")
 	if port == "" {
@@ -25,15 +25,12 @@ func GetPort() string {
 }
 
 // Run регистрирует обработчики и запускает HTTP-сервер.
-func Run(port string) {
+func Run(port string) error {
 	api.Init()
 
 	http.Handle("/", http.FileServer(http.Dir(webDir)))
 
 	log.Printf("Сервер запущен на порту %s", port)
 
-	err := http.ListenAndServe(":"+port, nil)
-	if err != nil {
-		log.Fatal(err)
-	}
+	return http.ListenAndServe(":"+port, nil)
 }

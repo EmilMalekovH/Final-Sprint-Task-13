@@ -123,7 +123,7 @@ func SearchTasks(limit int, search string) ([]*Task, error) {
 			LIMIT ?
 		`
 
-		return selectTasks(query, date.Format("20060102"), limit)
+		return selectTasks(query, date.Format(DateFormat), limit)
 	}
 
 	query := `

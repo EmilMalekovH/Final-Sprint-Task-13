@@ -2,14 +2,16 @@ package api
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 )
 
-// Init регистрирует обработчики API.
+// Init регистрирует API-обработчики.
 func Init() {
+	loadAuthConfig()
+
 	http.HandleFunc("/api/nextdate", nextDateHandler)
 	http.HandleFunc("/api/signin", signInHandler)
-
 	http.HandleFunc("/api/task", auth(taskHandler))
 	http.HandleFunc("/api/tasks", auth(tasksHandler))
 	http.HandleFunc("/api/task/done", auth(doneTaskHandler))
@@ -27,14 +29,18 @@ func taskHandler(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		deleteTaskHandler(w, r)
 	default:
-		writeJSON(w, map[string]string{
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{
 			"error": "метод не поддерживается",
 		})
 	}
 }
 
 // writeJSON сериализует данные в JSON и отправляет их клиенту.
-func writeJSON(w http.ResponseWriter, data any) {
+func writeJSON(w http.ResponseWriter, code int, data any) {
 	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-	_ = json.NewEncoder(w).Encode(data)
+	w.WriteHeader(code)
+
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		log.Printf("write response: %v", err)
+	}
 }

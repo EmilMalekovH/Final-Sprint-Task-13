@@ -22,5 +22,8 @@ func main() {
 	defer db.Close()
 
 	port := server.GetPort()
-	server.Run(port)
+
+	if err := server.Run(port); err != nil {
+		log.Printf("ошибка сервера: %v", err)
+	}
 }

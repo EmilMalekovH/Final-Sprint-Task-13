@@ -7,21 +7,18 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/EmilMalekovH/Final-Sprint-Task-13/pkg/db"
 )
 
-// DateFormat задаёт формат хранения дат в приложении.
-const DateFormat = "20060102"
-
-// afterNow проверяет, находится ли date позже now,
-// не учитывая время внутри суток.
+// afterNow проверяет, находится ли первая дата позже второй.
 func afterNow(date, now time.Time) bool {
-	return date.Format(DateFormat) > now.Format(DateFormat)
+	return date.Format(db.DateFormat) > now.Format(db.DateFormat)
 }
 
-// NextDate вычисляет ближайшую дату выполнения задачи,
-// которая больше now, согласно правилу repeat.
+// NextDate вычисляет следующую дату выполнения задачи по правилу повторения.
 func NextDate(now time.Time, dstart string, repeat string) (string, error) {
-	date, err := time.Parse(DateFormat, dstart)
+	date, err := time.Parse(db.DateFormat, dstart)
 	if err != nil {
 		return "", fmt.Errorf("некорректная дата: %w", err)
 	}
@@ -49,7 +46,7 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 	}
 }
 
-// nextDateByDays вычисляет следующую дату для правила "d".
+// nextDateByDays вычисляет следующую дату для правила повторения по дням.
 func nextDateByDays(date, now time.Time, parts []string) (string, error) {
 	if len(parts) != 2 {
 		return "", errors.New("неверный формат правила d")
@@ -63,12 +60,12 @@ func nextDateByDays(date, now time.Time, parts []string) (string, error) {
 	for {
 		date = date.AddDate(0, 0, interval)
 		if afterNow(date, now) {
-			return date.Format(DateFormat), nil
+			return date.Format(db.DateFormat), nil
 		}
 	}
 }
 
-// nextDateByYear вычисляет следующую дату для ежегодного правила "y".
+// nextDateByYear вычисляет следующую дату для ежегодного повторения.
 func nextDateByYear(date, now time.Time, parts []string) (string, error) {
 	if len(parts) != 1 {
 		return "", errors.New("неверный формат правила y")
@@ -77,13 +74,12 @@ func nextDateByYear(date, now time.Time, parts []string) (string, error) {
 	for {
 		date = date.AddDate(1, 0, 0)
 		if afterNow(date, now) {
-			return date.Format(DateFormat), nil
+			return date.Format(db.DateFormat), nil
 		}
 	}
 }
 
-// nextDateByWeek вычисляет следующую дату для правила "w"
-// с указанными днями недели.
+// nextDateByWeek вычисляет следующую дату по дням недели.
 func nextDateByWeek(date, now time.Time, parts []string) (string, error) {
 	if len(parts) != 2 {
 		return "", errors.New("неверный формат правила w")
@@ -96,10 +92,11 @@ func nextDateByWeek(date, now time.Time, parts []string) (string, error) {
 		if err != nil || day < 1 || day > 7 {
 			return "", errors.New("день недели должен быть от 1 до 7")
 		}
+
 		weekdays[day] = true
 	}
 
-	nowDate, _ := time.Parse(DateFormat, now.Format(DateFormat))
+	nowDate, _ := time.Parse(db.DateFormat, now.Format(db.DateFormat))
 	if date.Before(nowDate) {
 		date = nowDate
 	}
@@ -113,15 +110,14 @@ func nextDateByWeek(date, now time.Time, parts []string) (string, error) {
 		}
 
 		if weekdays[weekday] && afterNow(date, now) {
-			return date.Format(DateFormat), nil
+			return date.Format(db.DateFormat), nil
 		}
 	}
 
 	return "", errors.New("не удалось вычислить следующую дату")
 }
 
-// nextDateByMonth вычисляет следующую дату для правила "m"
-// с указанными днями и, при необходимости, месяцами.
+// nextDateByMonth вычисляет следующую дату по дням и месяцам.
 func nextDateByMonth(date, now time.Time, parts []string) (string, error) {
 	if len(parts) != 2 && len(parts) != 3 {
 		return "", errors.New("неверный формат правила m")
@@ -160,11 +156,12 @@ func nextDateByMonth(date, now time.Time, parts []string) (string, error) {
 			if err != nil || month < 1 || month > 12 {
 				return "", errors.New("месяц должен быть от 1 до 12")
 			}
+
 			months[month] = true
 		}
 	}
 
-	nowDate, _ := time.Parse(DateFormat, now.Format(DateFormat))
+	nowDate, _ := time.Parse(db.DateFormat, now.Format(db.DateFormat))
 	if date.Before(nowDate) {
 		date = nowDate
 	}
@@ -177,6 +174,7 @@ func nextDateByMonth(date, now time.Time, parts []string) (string, error) {
 		}
 
 		day := date.Day()
+
 		last := time.Date(
 			date.Year(),
 			date.Month()+1,
@@ -196,24 +194,25 @@ func nextDateByMonth(date, now time.Time, parts []string) (string, error) {
 		}
 
 		if matches && afterNow(date, now) {
-			return date.Format(DateFormat), nil
+			return date.Format(db.DateFormat), nil
 		}
 	}
 
 	return "", errors.New("не удалось вычислить следующую дату")
 }
 
-// nextDateHandler обрабатывает GET-запросы к /api/nextdate.
+// nextDateHandler обрабатывает запросы к /api/nextdate.
 func nextDateHandler(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 
 	nowValue := r.FormValue("now")
 	if nowValue != "" {
-		parsedNow, err := time.Parse(DateFormat, nowValue)
+		parsedNow, err := time.Parse(db.DateFormat, nowValue)
 		if err != nil {
-			fmt.Fprint(w, err.Error())
+			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+
 		now = parsedNow
 	}
 
@@ -223,7 +222,7 @@ func nextDateHandler(w http.ResponseWriter, r *http.Request) {
 		r.FormValue("repeat"),
 	)
 	if err != nil {
-		fmt.Fprint(w, err.Error())
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
